@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Social media marketing</title>
+  <meta name="color-scheme" content="light">
+  <style>
+    :root{
+      --brand:#2e3d75;
+      --bg:#f6f7fb;
+      --tile-bg:#ffffff;
+      --glass-alpha:0.06;
+      --radius:18px;
+      --gap:22px;
+      --tile-min:260px;
+      --tile-media:200px;
+      --shadow:0 12px 40px rgba(46,61,117,.08);
+      --modal-max:940px;
+    }
+
+    /* Reset */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial; background:var(--bg);color:var(--brand);-webkit-font-smoothing:antialiased}
+
+    /* Page wrapper */
+    main.wrap{min-height:100vh;padding:36px 6%;display:flex;align-items:flex-start;justify-content:center}
+    .container{width:100%;max-width:1200px}
+
+    .page-label{font-weight:700;color:var(--brand);margin-bottom:8px;font-size:1.05rem}
+    .page-note{color:rgba(46,61,117,.6);font-size:.95rem;margin-bottom:22px}
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--tile-min),1fr));gap:var(--gap)}
+
+    /* Tile (reused for why cards for consistent look) */
+    .tile{position:relative;background:var(--tile-bg);border-radius:var(--radius);overflow:hidden;border:1px solid rgba(46,61,117,.04);box-shadow:var(--shadow);transition:transform .36s cubic-bezier(.2,.9,.25,1),box-shadow .36s ease;cursor:pointer;display:flex;flex-direction:column}
+    .tile:focus{outline:3px solid rgba(46,61,117,.08);outline-offset:6px}
+    .tile:hover{transform:translateY(-10px);box-shadow:0 28px 70px rgba(46,61,117,.12)}
+
+    .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,transparent,rgba(46,61,117,.12),transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;pointer-events:none;transition:opacity .22s ease}
+    .tile:hover::after{opacity:1}
+
+    .media{height:var(--tile-media);overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(46,61,117,var(--glass-alpha)),rgba(46,61,117,0));position:relative}
+    .media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.9,.25,1)}
+    .media .fallback{display:none;width:100%;height:100%}
+    .tile:hover .media img{transform:scale(1.06)}
+
+    .body{padding:18px}
+    .kicker{display:inline-block;font-weight:700;font-size:.78rem;color:var(--brand);opacity:.9}
+    .title{font-size:1.12rem;color:var(--brand);margin:8px 0;line-height:1.2}
+    .desc{color:rgba(46,61,117,.78);font-size:.95rem;line-height:1.5}
+
+    .ribbon{position:absolute;top:14px;left:-10px;background:var(--brand);color:#fff;padding:8px 18px;border-top-right-radius:999px;border-bottom-right-radius:999px;font-weight:700;box-shadow:0 8px 20px rgba(46,61,117,.12);pointer-events:none}
+
+    .flip{perspective:1000px}
+    .flip-inner{position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+    .flip:hover .flip-inner{transform:rotateY(180deg)}
+    .flip-face{position:relative;min-height:220px}
+    .front,.back{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden}
+    .back{transform:rotateY(180deg);background:linear-gradient(135deg,rgba(46,61,117,.02),rgba(46,61,117,.01));padding:18px}
+
+    .equalizer{display:flex;gap:6px;align-items:flex-end;height:28px;margin-top:12px}
+    .bar{width:6px;background:linear-gradient(180deg,var(--brand),rgba(46,61,117,.6));border-radius:6px;animation:beat 1s linear infinite}
+    .bar:nth-child(2){animation-delay:.12s}
+    .bar:nth-child(3){animation-delay:.24s}
+    .bar:nth-child(4){animation-delay:.36s}
+    @keyframes beat{0%,100%{height:8px}50%{height:28px}}
+
+    /* Modal — optimized sizes and responsive behaviour */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.45);z-index:1200;padding:18px}
+    .modal.open{display:flex}
+    .modal-card{width:100%;max-width:var(--modal-max);max-height:90vh;background:var(--tile-bg);border-radius:12px;overflow:hidden;position:relative;box-shadow:0 40px 90px rgba(2,6,23,.28);display:flex;flex-direction:column;transform:translateY(8px);opacity:0;transition:transform .28s ease,opacity .28s ease}
+    .modal.open .modal-card{transform:translateY(0);opacity:1}
+
+    /* modal-media with clamp ensures it's never overwhelming */
+    .modal-media{flex:0 0 clamp(160px,40vh,380px);background:#000;display:flex;align-items:center;justify-content:center;position:relative}
+    .modal-media iframe,.modal-media img{width:100%;height:100%;display:block;object-fit:contain}
+
+    /* spinner */
+    .spinner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.02)}
+    .spinner .dot{width:10px;height:10px;border-radius:50%;background:var(--brand);opacity:.9;margin:6px;animation:dot 1s infinite}
+    .spinner .dot:nth-child(2){animation-delay:.12s}
+    .spinner .dot:nth-child(3){animation-delay:.24s}
+    @keyframes dot{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+
+    /* modal-body scrolls if content is long (keeps modal small) */
+    .modal-body{flex:1 1 auto;overflow:auto;padding:16px}
+    .modal-title{font-size:1.18rem;color:var(--brand);font-weight:700}
+    .modal-desc{color:rgba(46,61,117,.78);margin-top:8px}
+    .modal-details{margin-top:12px;color:rgba(46,61,117,.78);line-height:1.6}
+
+    /* CTA inside modal */
+    .modal-actions{margin-top:16px}
+    .modal-cta{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none}
+    .modal-cta.secondary{background:transparent;color:var(--brand);border:1px solid rgba(46,61,117,.12);margin-left:10px}
+
+    .close{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.98);border-radius:10px;padding:10px 12px;border:0;cursor:pointer;font-size:16px;box-shadow:0 6px 18px rgba(2,6,23,.08)}
+
+    /* nav buttons inside modal edges (no negative offsets) */
+    .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.95);border-radius:999px;padding:8px 12px;border:0;cursor:pointer;font-size:18px;box-shadow:0 10px 26px rgba(2,6,23,.06)}
+    .nav.prev{left:12px}
+    .nav.next{right:12px}
+
+    /* large-screen modal layout: media left, content right */
+    @media(min-width:900px){
+      .modal-card{display:grid;grid-template-columns:420px 1fr;max-width:var(--modal-max);max-height:80vh}
+      .modal-media{grid-column:1;grid-row:1/3;flex:0 0 auto;height:100%}
+      .modal-body{grid-column:2;grid-row:1;padding:20px;overflow:auto}
+      .modal-card .close{right:14px}
+    }
+
+    /* responsive adjustments for small screens */
+    @media(max-width:900px){
+      .modal{padding:12px}
+      .modal-card{max-width:720px}
+      .modal-media{flex:0 0 38vh}
+    }
+    @media(max-width:600px){
+      main.wrap{padding:20px 4%}
+      .media{height:160px}
+      .modal-card{width:100%;height:100%;max-height:100vh;border-radius:0}
+      .modal-media{flex:0 0 34vh}
+      .modal-body{padding:14px}
+      .nav.prev{left:8px}
+      .nav.next{right:8px}
+      .close{top:10px;right:10px;padding:8px 10px}
+    }
+
+    @media(max-width:480px){
+      :root{--tile-min:220px;--tile-media:140px}
+      .title{font-size:1rem}
+    }
+
+    .reveal{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.9,.25,1)}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+    /* --- WHY CHOOSE US section --- */
+    .section{margin-top:42px}
+    .section-title{font-size:1.12rem;color:var(--brand);font-weight:800;margin-bottom:6px}
+    .section-sub{color:rgba(46,61,117,.66);margin-bottom:18px}
+
+    .why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+    .why-card{background:var(--tile-bg);border-radius:14px;padding:18px;display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(46,61,117,.04);box-shadow:0 10px 30px rgba(46,61,117,.04);transition:transform .28s ease,box-shadow .28s ease}
+    .why-card:hover{transform:translateY(-8px);box-shadow:0 26px 60px rgba(46,61,117,.08)}
+    .why-card:focus{outline:3px solid rgba(46,61,117,.08);outline-offset:6px}
+
+    .why-icon{width:56px;height:56px;border-radius:10px;flex:0 0 56px;background:linear-gradient(180deg,rgba(46,61,117,.06),rgba(46,61,117,.02));display:flex;align-items:center;justify-content:center}
+    .why-icon svg{width:34px;height:34px;display:block}
+
+    .why-body h4{margin:0 0 6px 0;font-size:1rem;color:var(--brand)}
+    .why-body p{margin:0;color:rgba(46,61,117,.7);font-size:.95rem;line-height:1.4}
+
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="container">
+      <div class="page-label">Social media marketing</div>
+      <div class="page-note">Explore our services — click any tile to read a short service brief and examples. CTAs live inside the popup so visitors can explore and request a proposal.</div>
+
+      <section class="grid" id="grid">
+
+        <!-- Social Media Campaigns (wide) -->
+        <article class="tile tile--wide reveal" role="button" tabindex="0" data-type="image" data-src="https://images.unsplash.com/photo-1520975910633-8344d8f2f5d9?auto=format&fit=crop&w=1400&q=80" data-title="Social Media Campaigns" data-desc="Strategy-led campaigns to grow awareness, engagement and sales.">
+          <span class="ribbon">A</span>
+          <div class="media">
+            <img loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous" src="https://images.unsplash.com/photo-1520975910633-8344d8f2f5d9?auto=format&fit=crop&w=1400&q=80" alt="Social Media Campaigns" onerror="this.style.display='none';this.parentElement.querySelector('.fallback').style.display='block'">
+            <svg class="fallback" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none">
+              <defs><linearGradient id="sg1" x1="0" x2="1"><stop offset="0" stop-color="#2e3d75" stop-opacity=".95"/><stop offset="1" stop-color="#6b78b8" stop-opacity=".8"/></linearGradient></defs>
+              <rect width="100%" height="100%" fill="#f3f5ff"/>
+              <g transform="translate(36,36)">
+                <rect x="0" y="0" width="420" height="220" rx="18" fill="url(#sg1)" opacity=".12"/>
+                <circle cx="64" cy="64" r="36" fill="#fff" stroke="#2e3d75" stroke-width="4"/>
+                <rect x="140" y="28" width="180" height="36" rx="8" fill="#fff"/>
+                <rect x="140" y="76" width="240" height="16" rx="6" fill="#fff"/>
+              </g>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="kicker">Social Media Campaigns</div>
+            <h3 class="title">Platform-first campaigns that move metrics</h3>
+            <p class="desc">We build audience-first strategies, creative series, and measurement frameworks so every post and paid boost supports business goals.</p>
+          </div>
+        </article>
+
+        <!-- Graphics Designs (flip) -->
+        <article class="tile flip reveal" role="button" tabindex="0" data-type="image" data-src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=1200&q=80" data-title="Graphics Designs" data-desc="Brand-led visuals, motion snippets and templates for social and web.">
+          <div class="flip-inner">
+            <div class="front flip-face">
+              <div class="media">
+                <img loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous" src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=1200&q=80" alt="Graphics Designs" onerror="this.style.display='none';this.parentElement.querySelector('.fallback').style.display='block'">
+                <svg class="fallback" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none">
+                  <rect width="100%" height="100%" fill="#fff8f3"/>
+                  <g transform="translate(40,40)">
+                    <rect x="0" y="0" width="200" height="120" rx="12" fill="#f3f5ff"/>
+                    <circle cx="260" cy="60" r="40" fill="#2e3d75" opacity=".12"/>
+                    <rect x="20" y="140" width="420" height="14" rx="6" fill="#f3f5ff"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="body">
+                <div class="kicker">Graphics Designs</div>
+                <h3 class="title">Creative systems & assets that scale</h3>
+                <p class="desc">From templates to short motion clips — visuals that keep your brand consistent and thumb-stopping.</p>
+              </div>
+            </div>
+            <div class="back flip-face">
+              <div class="body">
+                <div class="kicker">Quick Preview</div>
+                <h3 class="title">What we deliver</h3>
+                <p class="desc">Post templates, story packs, banner sets, and short animations — source files included.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Meta Ads -->
+        <article class="tile reveal" role="button" tabindex="0" data-type="image" data-src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80" data-title="Meta Ads" data-desc="Conversion-focused advertising for Facebook & Instagram.">
+          <div class="media">
+            <img loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous" src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80" alt="Meta Ads" onerror="this.style.display='none';this.parentElement.querySelector('.fallback').style.display='block'">
+            <svg class="fallback" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none">
+              <rect width="100%" height="100%" fill="#f6fbff"/>
+              <g transform="translate(36,36)">
+                <rect x="0" y="0" width="140" height="90" rx="10" fill="#fff" stroke="#dfe6fb"/>
+                <rect x="160" y="12" width="260" height="18" rx="6" fill="#fff"/>
+                <rect x="160" y="42" width="200" height="12" rx="6" fill="#fff"/>
+              </g>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="kicker">Meta Ads</div>
+            <h3 class="title">Test. Learn. Scale.</h3>
+            <p class="desc">Audience research, creative testing and ROAS-focused optimizations to get the most from your budget.</p>
+          </div>
+        </article>
+
+        <!-- Google Ads -->
+        <article class="tile reveal" role="button" tabindex="0" data-type="image" data-src="https://images.unsplash.com/photo-1559526324-593bc073d938?auto=format&fit=crop&w=1200&q=80" data-title="Google Ads" data-desc="Intent-driven search and display campaigns tuned for conversions.">
+          <div class="media">
+            <img loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous" src="https://images.unsplash.com/photo-1559526324-593bc073d938?auto=format&fit=crop&w=1200&q=80" alt="Google Ads" onerror="this.style.display='none';this.parentElement.querySelector('.fallback').style.display='block'">
+            <svg class="fallback" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none">
+              <rect width="100%" height="100%" fill="#fffaf6"/>
+              <g transform="translate(36,36)">
+                <rect x="0" y="0" width="360" height="46" rx="10" fill="#fff" stroke="#dfe6fb"/>
+                <rect x="0" y="70" width="340" height="120" rx="12" fill="#fff"/>
+                <circle cx="440" cy="56" r="28" fill="#2e3d75" opacity=".12"/>
+              </g>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="kicker">Google Ads</div>
+            <h3 class="title">Capture demand with precision</h3>
+            <p class="desc">Keyword strategy, responsive search ads, and landing recommendations that improve conversion rates.</p>
+          </div>
+        </article>
+
+        <!-- YouTube / Video Tile -->
+        <article id="videoTile" class="tile reveal" role="button" tabindex="0" data-type="video" data-video="nLW1VBw24G8" data-title="Video Showcase" data-desc="Short reel showcasing ad creatives, motion design and campaign highlights.">
+          <div class="media">
+            <img loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous" src="https://i.imgur.com/1Q9Z3bK.jpg" alt="Video Showcase" onerror="this.style.display='none';this.parentElement.querySelector('.fallback').style.display='block'">
+            <svg class="fallback" viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none">
+              <rect width="100%" height="100%" fill="#eef7ff"/>
+              <g transform="translate(60,36)">
+                <rect x="0" y="0" width="420" height="220" rx="12" fill="#fff" stroke="#dfe6fb"/>
+                <polygon points="180,100 220,120 180,140" fill="#2e3d75"/>
+                <rect x="12" y="160" width="360" height="10" rx="6" fill="#f3f5ff"/>
+              </g>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="kicker">Video Showcase</div>
+            <h3 class="title">Our work in motion</h3>
+            <p class="desc">A quick reel of campaign clips, motion edits and creative highlights.</p>
+            <div class="equalizer" aria-hidden="true" style="margin-top:12px">
+              <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- WHY CHOOSE US -->
+      <section class="section" aria-labelledby="why-title">
+        <h2 id="why-title" class="section-title">Why choose us</h2>
+        <div class="section-sub">Expertise, creativity and measurable results — built into every campaign.</div>
+
+        <div class="why-grid">
+
+          <article class="why-card reveal" role="article" tabindex="0" aria-labelledby="w1-title">
+            <div class="why-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity=".16" stroke-width="2"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="why-body">
+              <h4 id="w1-title">Strategic & tailored</h4>
+              <p>Campaigns are built around your audience, not just trends — measurable KPIs and clear milestones.</p>
+            </div>
+          </article>
+
+          <article class="why-card reveal" role="article" tabindex="0" aria-labelledby="w2-title">
+            <div class="why-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-opacity=".16" stroke-width="2"/><path d="M7 12h10M7 8h10M7 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="why-body">
+              <h4 id="w2-title">Creative excellence</h4>
+              <p>Design systems, motion snippets and templates that keep the feed fresh and on-brand.</p>
+            </div>
+          </article>
+
+          <article class="why-card reveal" role="article" tabindex="0" aria-labelledby="w3-title">
+            <div class="why-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 12h4l3 8 4-16 3 8h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="why-body">
+              <h4 id="w3-title">Data-driven</h4>
+              <p>Continuous testing and optimization — we A/B creative, audiences and funnels to maximise ROI.</p>
+            </div>
+          </article>
+
+          <article class="why-card reveal" role="article" tabindex="0" aria-labelledby="w4-title">
+            <div class="why-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7h16M4 11h10M4 15h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="why-body">
+              <h4 id="w4-title">Transparent reporting</h4>
+              <p>Receive clear monthly reports and actionable insights — no jargon, just impact and next steps.</p>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- shared modal -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button class="close" id="modalClose" aria-label="Close">✕</button>
+      <button class="nav prev" id="modalPrev" aria-label="Previous">◀</button>
+      <button class="nav next" id="modalNext" aria-label="Next">▶</button>
+      <div class="modal-media" id="modalMedia"></div>
+      <div class="modal-body">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-desc" id="modalDesc"></div>
+        <div class="modal-details" id="modalDetails"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // collect tiles
+    const tiles = Array.from(document.querySelectorAll('.tile'));
+    const data = tiles.map(t => ({
+      type: t.dataset.type || 'image',
+      src: t.dataset.src || null,
+      video: t.dataset.video || null,
+      title: t.dataset.title || (t.querySelector('.title')?.textContent || ''),
+      desc: t.dataset.desc || (t.querySelector('.desc')?.textContent || ''),
+      el: t
+    }));
+
+    // rich modal details (editable)
+    const detailsMap = {
+      'Social Media Campaigns': `
+        <p><strong>Overview</strong>: Strategy, content and community — designed to amplify your brand and convert viewers into customers.</p>
+        <ul>
+          <li>Audience & competitor research</li>
+          <li>Content calendar & copywriting</li>
+          <li>Organic + Paid alignment</li>
+          <li>Monthly reporting & actionable insights</li>
+        </ul>
+        <p><strong>Typical deliverables</strong>: 8–12 creatives / week, captions, 1 campaign playbook, monthly analytics report.</p>
+      `,
+      'Graphics Designs': `
+        <p><strong>Overview</strong>: Visual systems, post templates, motion snippets and ad creatives that stay on-brand and on brief.</p>
+        <ul>
+          <li>Template packs for feed & stories</li>
+          <li>Short motion clips (5–15s)</li>
+          <li>Source files (PSD / Figma / AI)</li>
+        </ul>
+        <p><strong>Turnaround</strong>: 48–72 hours per batch depending on scope.</p>
+      `,
+      'Meta Ads': `
+        <p><strong>Overview</strong>: Conversion-centric campaigns on Facebook & Instagram with rigorous A/B testing and audience strategies.</p>
+        <ul>
+          <li>Ad set & creative testing</li>
+          <li>Pixel & event tracking</li>
+          <li>Bid strategy and ROAS optimization</li>
+        </ul>
+        <p><strong>Focus metrics</strong>: CTR, CPC, CPA, ROAS.</p>
+      `,
+      'Google Ads': `
+        <p><strong>Overview</strong>: Intent-driven search & display campaigns that capture demand and improve conversions.</p>
+        <ul>
+          <li>Keyword research & match-type strategy</li>
+          <li>Responsive search & performance max campaigns</li>
+          <li>Landing page suggestions & conversion tracking</li>
+        </ul>
+        <p><strong>Reporting</strong>: Weekly snapshots and monthly performance review with next-step recommendations.</p>
+      `,
+      'Video Showcase': `
+        <p><strong>What you’ll see</strong>: A curated reel featuring motion edits, ad cuts and campaign highlights. Use it to review tone, pacing and creative style.</p>
+        <p>Tip: play the video and watch timestamps for quick examples of different formats.</p>
+      `
+    };
+
+    // CTA map
+    const ctaMap = {
+      'Social Media Campaigns': '<div class="modal-actions"><a class="modal-cta" href="mailto:hello@yourdomain.com?subject=Social%20Media%20Campaigns%20Inquiry">Request Proposal</a><a class="modal-cta secondary" href="/case-studies">View Case Studies</a></div>',
+      'Graphics Designs': '<div class="modal-actions"><a class="modal-cta" href="mailto:hello@yourdomain.com?subject=Graphics%20Designs%20Inquiry">Discuss Design</a><a class="modal-cta secondary" href="/portfolio">See Portfolio</a></div>',
+      'Meta Ads': '<div class="modal-actions"><a class="modal-cta" href="mailto:hello@yourdomain.com?subject=Meta%20Ads%20Inquiry">Start a Campaign</a><a class="modal-cta secondary" href="/services">Our Services</a></div>',
+      'Google Ads': '<div class="modal-actions"><a class="modal-cta" href="mailto:hello@yourdomain.com?subject=Google%20Ads%20Inquiry">Request Audit</a><a class="modal-cta secondary" href="/pricing">See Pricing</a></div>'
+    };
+
+    // modal elements
+    const modal = document.getElementById('modal');
+    const modalMedia = document.getElementById('modalMedia');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalDetails = document.getElementById('modalDetails');
+    const modalClose = document.getElementById('modalClose');
+    const modalPrev = document.getElementById('modalPrev');
+    const modalNext = document.getElementById('modalNext');
+
+    let idx = 0;
+    let lastFocused = null;
+
+    function openAt(i){
+      idx = (i + data.length) % data.length;
+      renderModal();
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden','false');
+      lastFocused = document.activeElement;
+      modalClose.focus();
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(){
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+      stopMedia();
+      document.body.style.overflow = '';
+      if(lastFocused && lastFocused.focus) lastFocused.focus();
+    }
+
+    function stopMedia(){ modalMedia.innerHTML = ''; }
+
+    function renderModal(){
+      stopMedia();
+      const item = data[idx];
+      const key = (item.title || '').toString().trim();
+      modalTitle.textContent = key || 'Service';
+      modalDesc.textContent = item.desc || '';
+      modalDetails.innerHTML = detailsMap[key] || '';
+
+      // add spinner
+      const spinner = document.createElement('div'); spinner.className = 'spinner';
+      spinner.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+      modalMedia.appendChild(spinner);
+
+      // media
+      if(item.type === 'video' && item.video){
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube.com/embed/${item.video}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+        iframe.style.width = '100%'; iframe.style.height = '100%'; iframe.frameBorder = 0; iframe.loading = 'eager';
+        iframe.addEventListener('load', ()=>{ if(spinner && spinner.parentElement) spinner.remove(); });
+        iframe.addEventListener('error', ()=>{ if(spinner && spinner.parentElement) spinner.remove(); modalMedia.innerHTML = '<div style="padding:18px;color:rgba(255,255,255,.9)">Video failed to load — <a href="https://youtu.be/'+item.video+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">open on YouTube</a></div>'; });
+        modalMedia.appendChild(iframe);
+        // video CTA
+        modalDetails.insertAdjacentHTML('beforeend', '<div class="modal-actions"><a class="modal-cta" href="https://youtu.be/'+item.video+'" target="_blank" rel="noopener">Open on YouTube</a><a class="modal-cta secondary" href="mailto:hello@yourdomain.com?subject=Video%20Showcase%20Inquiry">Request Proposal</a></div>');
+      } else if(item.src){
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = item.title || 'Image';
+        img.loading = 'eager';
+        img.addEventListener('load', ()=>{ if(spinner && spinner.parentElement) spinner.remove(); });
+        img.addEventListener('error', ()=>{ if(spinner && spinner.parentElement) spinner.remove(); modalMedia.innerHTML = '<svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><rect width="100%" height="100%" fill="#f3f5ff"/><g transform="translate(36,36)"><rect x="0" y="0" width="420" height="220" rx="18" fill="#fff" stroke="#dfe6fb"/></g></svg>'; });
+        modalMedia.appendChild(img);
+        // append CTA if present for this service
+        if(ctaMap[key]) modalDetails.insertAdjacentHTML('beforeend', ctaMap[key]);
+      } else {
+        if(spinner && spinner.parentElement) spinner.remove();
+        modalMedia.innerHTML = '<div style="padding:18px;color:rgba(255,255,255,.9)">No preview available.</div>';
+        if(ctaMap[key]) modalDetails.insertAdjacentHTML('beforeend', ctaMap[key]);
+      }
+
+      // ensure modal actions' links don't accidentally close modal (they're inside modal so safe, but keep stopPropagation)
+      setTimeout(()=>{
+        document.querySelectorAll('.modal-actions a').forEach(a=> a.addEventListener('click', e=> e.stopPropagation()));
+      },0);
+    }
+
+    // wire tiles
+    tiles.forEach((t,i)=>{
+      t.addEventListener('click', (e)=>{ openAt(i); });
+      t.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAt(i); } });
+    });
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal(); });
+    modalPrev.addEventListener('click', ()=>{ idx = (idx - 1 + data.length) % data.length; renderModal(); });
+    modalNext.addEventListener('click', ()=>{ idx = (idx + 1) % data.length; renderModal(); });
+
+    document.addEventListener('keydown', (e)=>{
+      if(modal.classList.contains('open')){
+        if(e.key === 'ArrowLeft') modalPrev.click();
+        if(e.key === 'ArrowRight') modalNext.click();
+        if(e.key === 'Escape') closeModal();
+      }
+    });
+
+    // intersection reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver((entries)=>{ entries.forEach(ent=>{ if(ent.isIntersecting){ ent.target.classList.add('visible'); io.unobserve(ent.target); } }); },{threshold:0.16});
+    reveals.forEach(r=> io.observe(r));
+
+    // hover preview for video tile (desktop only)
+    const videoTile = document.getElementById('videoTile');
+    if(videoTile){
+      let previewAdded = false; let previewEl = null; const videoId = videoTile.dataset.video;
+      const thumb = videoTile.querySelector('.media');
+      videoTile.addEventListener('mouseenter', ()=>{
+        if(previewAdded) return;
+        // only on non-touch devices
+        if('ontouchstart' in window) return;
+        previewEl = document.createElement('iframe');
+        previewEl.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1`;
+        previewEl.allow = 'autoplay'; previewEl.frameBorder = 0; previewEl.style.width = '100%'; previewEl.style.height = '100%';
+        const img = thumb.querySelector('img'); if(img) img.style.display = 'none';
+        thumb.appendChild(previewEl); previewAdded = true;
+      });
+      videoTile.addEventListener('mouseleave', ()=>{
+        if(!previewAdded) return;
+        const img = thumb.querySelector('img'); if(img) img.style.display = 'block';
+        if(previewEl){ previewEl.remove(); previewEl = null; }
+        previewAdded = false;
+      });
+    }
+
+    // prevent accidental navigation when clicking inner controls (none present) — kept for safety
+    document.querySelectorAll('.tile a, .tile button').forEach(n=> n.addEventListener('click', e=> e.stopPropagation()));
+
+  </script>
+</body>
+</html>
